@@ -1,14 +1,11 @@
 import './App.css';
-import { useJsonQuery } from './utilities/fetch';
+import { useFirebaseQuery } from './utilities/firebase';
 import { TermPage } from './components/TermPage';
 import type { Course, Schedule } from './types/Course';
 
 interface CourseResponse {
   schedules: Record<string, Schedule>;
 }
-
-const coursesUrl =
-  'https://courses.cs.northwestern.edu/394/guides/data/cs-courses-firestore.php';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -31,8 +28,31 @@ const isCourseResponse = (value: unknown): value is CourseResponse =>
       Object.values(schedule.courses).every(isCourse),
   );
 
+const normalizeCourseResponse = (value: unknown): unknown => {
+  if (isRecord(value) && isRecord(value.schedules)) {
+    return value;
+  }
+
+  if (isRecord(value) && isRecord(value.courses)) {
+    return {
+      schedules: {
+        'CS-2018-2019': {
+          title:
+            typeof value.title === 'string'
+              ? value.title
+              : 'CS Courses',
+          courses: value.courses,
+        },
+      },
+    };
+  }
+
+  return value;
+};
+
 const App = () => {
-  const [data, loading, error] = useJsonQuery(coursesUrl);
+  const [data, loading, error] = useFirebaseQuery('/');
+  const courseResponse = normalizeCourseResponse(data);
 
   if (loading) {
     return <p role="status">Loading courses...</p>;
@@ -42,11 +62,11 @@ const App = () => {
     return <p role="alert">Unable to load courses: {error.message}</p>;
   }
 
-  if (!isCourseResponse(data)) {
+  if (!isCourseResponse(courseResponse)) {
     return <p role="alert">Unable to load courses: invalid response data.</p>;
   }
 
-  return <TermPage schedules={data.schedules} />;
+  return <TermPage schedules={courseResponse.schedules} />;
 };
 
 export default App;
