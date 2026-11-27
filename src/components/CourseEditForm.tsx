@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { Course } from '../types/Course';
+import { saveCourse } from '../utilities/firebase';
 import {
   COURSE_TERMS,
   courseResolver,
@@ -8,10 +10,16 @@ import {
 
 interface CourseEditFormProps {
   course: Course;
+  databasePath: string;
   onCancel: () => void;
 }
 
-export const CourseEditForm = ({ course, onCancel }: CourseEditFormProps) => {
+export const CourseEditForm = ({
+  course,
+  databasePath,
+  onCancel,
+}: CourseEditFormProps) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const term =
     COURSE_TERMS.find(
       (availableTerm) =>
@@ -19,7 +27,8 @@ export const CourseEditForm = ({ course, onCancel }: CourseEditFormProps) => {
         course.term.startsWith(`${availableTerm} `),
     ) ?? course.term;
   const {
-    formState: { errors },
+    formState: { errors, isDirty, isSubmitting },
+    handleSubmit,
     register,
   } = useForm<CourseFormValues>({
     defaultValues: {
@@ -32,6 +41,32 @@ export const CourseEditForm = ({ course, onCancel }: CourseEditFormProps) => {
     resolver: courseResolver,
   });
 
+  const submitCourse = async (values: CourseFormValues) => {
+    if (
+      values.term === term &&
+      values.number === course.number &&
+      values.title === course.title &&
+      values.meets === course.meets
+    ) {
+      return;
+    }
+
+    const updatedCourse = {
+      ...values,
+      term: `${values.term}${course.term.slice(term.length)}`,
+    };
+
+    setSubmitError(null);
+    try {
+      await saveCourse(databasePath, updatedCourse);
+      onCancel();
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : 'Unable to save course.',
+      );
+    }
+  };
+
   return (
     <section aria-labelledby="course-edit-heading" className="max-w-xl space-y-4">
       <h1 className="text-2xl font-bold" id="course-edit-heading">
@@ -40,7 +75,7 @@ export const CourseEditForm = ({ course, onCancel }: CourseEditFormProps) => {
       <form
         aria-labelledby="course-edit-heading"
         className="space-y-4"
-        onSubmit={(event) => event.preventDefault()}
+        onSubmit={handleSubmit(submitCourse)}
       >
         <div className="space-y-1">
           <label className="block font-medium" htmlFor="course-term">
@@ -120,6 +155,14 @@ export const CourseEditForm = ({ course, onCancel }: CourseEditFormProps) => {
             </p>
           )}
         </div>
+        {submitError && <p role="alert">Unable to save course: {submitError}</p>}
+        <button
+          className="cursor-pointer rounded border border-gray-500 bg-white px-4 py-2 font-medium shadow-sm transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!isDirty || isSubmitting}
+          type="submit"
+        >
+          Submit
+        </button>
         <button
           className="cursor-pointer rounded border border-gray-500 bg-white px-4 py-2 font-medium shadow-sm transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           onClick={onCancel}

@@ -3,11 +3,13 @@ import type { Term } from './TermSelector';
 
 interface CourseListProps {
   schedule: Schedule;
+  scheduleId: string;
+  coursePathPrefix: 'schedules' | 'courses';
   selectedTerm: Term;
   selectedCourseIds: ReadonlySet<string>;
   disabledCourseIds: ReadonlySet<string>;
   onCourseToggle: (courseId: string) => void;
-  onCourseEdit: (course: Course) => void;
+  onCourseEdit: (course: Course, databasePath: string) => void;
 }
 
 const isInSelectedTerm = (course: Course, selectedTerm: Term) => {
@@ -22,6 +24,8 @@ const getCourseId = (course: Course) =>
 
 export const CourseList = ({
   schedule,
+  scheduleId,
+  coursePathPrefix,
   selectedTerm,
   selectedCourseIds,
   disabledCourseIds,
@@ -31,12 +35,16 @@ export const CourseList = ({
   <section>
     <h1>{schedule.title}</h1>
     <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
-      {Object.values(schedule.courses)
-        .filter((course) => isInSelectedTerm(course, selectedTerm))
-        .map((course) => {
+      {Object.entries(schedule.courses)
+        .filter(([, course]) => isInSelectedTerm(course, selectedTerm))
+        .map(([courseKey, course]) => {
           const courseId = getCourseId(course);
           const isSelected = selectedCourseIds.has(courseId);
           const isDisabled = disabledCourseIds.has(courseId) && !isSelected;
+          const databasePath =
+            coursePathPrefix === 'courses'
+              ? `${coursePathPrefix}/${courseKey}`
+              : `${coursePathPrefix}/${scheduleId}/courses/${courseKey}`;
 
           return (
             <li
@@ -75,7 +83,7 @@ export const CourseList = ({
               <button
                 aria-label={`Edit ${course.term} CS${course.number}`}
                 className="self-start rounded border border-gray-400 px-3 py-1 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                onClick={() => onCourseEdit(course)}
+                onClick={() => onCourseEdit(course, databasePath)}
                 type="button"
               >
                 Edit

@@ -53,6 +53,8 @@ const normalizeCourseResponse = (value: unknown): unknown => {
 const App = () => {
   const [data, loading, error] = useFirebaseQuery('/');
   const courseResponse = normalizeCourseResponse(data);
+  const coursePathPrefix =
+    isRecord(data) && isRecord(data.schedules) ? 'schedules' : 'courses';
 
   if (loading) {
     return <p role="status">Loading courses...</p>;
@@ -66,7 +68,12 @@ const App = () => {
     return <p role="alert">Unable to load courses: invalid response data.</p>;
   }
 
-  return <TermPage schedules={courseResponse.schedules} />;
+  return (
+    <TermPage
+      schedules={courseResponse.schedules}
+      coursePathPrefix={coursePathPrefix}
+    />
+  );
 };
 
 export default App;

@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
-import { getDatabase, onValue, ref } from 'firebase/database';
+import { getDatabase, onValue, ref, update } from 'firebase/database';
 import { useEffect, useState } from 'react';
+import type { Course } from '../types/Course';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCw2a1xf8cKuPKXCdpBHncOiS7oUi2KIDI',
@@ -18,6 +19,9 @@ const app = initializeApp(firebaseConfig);
 const database = getDatabase(app);
 
 type FirebaseQueryResult = [unknown, boolean, Error | null];
+
+export const saveCourse = (path: string, course: Course): Promise<void> =>
+  update(ref(database, path), course);
 
 export const useFirebaseQuery = (path = '/'): FirebaseQueryResult => {
   const [data, setData] = useState<unknown>();

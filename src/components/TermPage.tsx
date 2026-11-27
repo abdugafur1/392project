@@ -7,17 +7,24 @@ import { TermSelector, type Term } from './TermSelector';
 
 interface TermPageProps {
   schedules: Record<string, Schedule>;
+  coursePathPrefix?: 'schedules' | 'courses';
 }
 
 const getCourseId = (course: Course) => JSON.stringify([course.term, course.number]);
 
-export const TermPage = ({ schedules }: TermPageProps) => {
+export const TermPage = ({
+  schedules,
+  coursePathPrefix = 'schedules',
+}: TermPageProps) => {
   const [selectedTerm, setSelectedTerm] = useState<Term>('Fall');
   const [selectedCourseIds, setSelectedCourseIds] = useState<Set<string>>(
     () => new Set(),
   );
   const [isCoursePlanOpen, setIsCoursePlanOpen] = useState(false);
-  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [editingCourse, setEditingCourse] = useState<{
+    course: Course;
+    databasePath: string;
+  } | null>(null);
 
   const allCourses = useMemo(
     () =>
@@ -81,7 +88,8 @@ export const TermPage = ({ schedules }: TermPageProps) => {
     <main className="space-y-6 p-4">
       {editingCourse ? (
         <CourseEditForm
-          course={editingCourse}
+          course={editingCourse.course}
+          databasePath={editingCourse.databasePath}
           onCancel={() => setEditingCourse(null)}
         />
       ) : (
@@ -101,15 +109,19 @@ export const TermPage = ({ schedules }: TermPageProps) => {
             selectedTerm={selectedTerm}
           />
 
-          {Object.values(schedules).map((schedule) => (
+          {Object.entries(schedules).map(([scheduleId, schedule]) => (
             <CourseList
               key={schedule.title}
               schedule={schedule}
+              scheduleId={scheduleId}
+              coursePathPrefix={coursePathPrefix}
               selectedTerm={selectedTerm}
               selectedCourseIds={selectedCourseIds}
               disabledCourseIds={disabledCourseIds}
               onCourseToggle={toggleCourse}
-              onCourseEdit={setEditingCourse}
+              onCourseEdit={(course, databasePath) =>
+                setEditingCourse({ course, databasePath })
+              }
             />
           ))}
         </>

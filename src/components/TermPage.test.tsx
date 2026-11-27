@@ -1,5 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { saveCourse } from '../utilities/firebase';
 import { TermPage } from './TermPage';
+
+vi.mock('../utilities/firebase', () => ({
+  saveCourse: vi.fn(),
+}));
 
 describe('TermPage', () => {
   const schedules = {
@@ -122,9 +127,10 @@ describe('TermPage', () => {
       'value',
       'Monday',
     );
-    expect(
-      screen.queryByRole('button', { name: /submit/i }),
-    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Submit' })).toHaveProperty(
+      'disabled',
+      true,
+    );
 
     fireEvent.submit(form);
     expect(screen.getByRole('form')).toBeTruthy();
@@ -132,6 +138,27 @@ describe('TermPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.getByText('Fall course')).toBeTruthy();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('saves an edit to the existing Firebase course path', async () => {
+    vi.mocked(saveCourse).mockResolvedValue();
+    render(<TermPage schedules={schedules} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Fall 2026 CS101' }));
+    fireEvent.change(screen.getByLabelText('Meeting times'), {
+      target: { value: '' },
+    });
+    fireEvent.submit(screen.getByRole('form'));
+
+    await waitFor(() => {
+      expect(saveCourse).toHaveBeenCalledWith('schedules/core/courses/fall', {
+        term: 'Fall 2026',
+        number: '101',
+        title: 'Fall course',
+        meets: '',
+      });
+    });
     expect(screen.queryByRole('form')).toBeNull();
   });
 });
