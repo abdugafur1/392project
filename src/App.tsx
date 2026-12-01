@@ -1,5 +1,11 @@
+import { useState } from 'react';
 import './App.css';
-import { useFirebaseQuery } from './utilities/firebase';
+import {
+  signInWithGoogle,
+  signOutUser,
+  useCurrentUser,
+  useFirebaseQuery,
+} from './utilities/firebase';
 import { TermPage } from './components/TermPage';
 import type { Course, Schedule } from './types/Course';
 
@@ -52,27 +58,83 @@ const normalizeCourseResponse = (value: unknown): unknown => {
 
 const App = () => {
   const [data, loading, error] = useFirebaseQuery('/');
+  const {
+    user,
+    isLoading: isAuthLoading,
+    error: authStateError,
+  } = useCurrentUser();
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isAuthActionPending, setIsAuthActionPending] = useState(false);
   const courseResponse = normalizeCourseResponse(data);
   const coursePathPrefix =
     isRecord(data) && isRecord(data.schedules) ? 'schedules' : 'courses';
+  const authStatusLabel = isAuthLoading
+    ? 'Checking sign-in status...'
+    : user
+      ? `Signed in${user.email ? ` as ${user.email}` : ''}`
+      : 'Not signed in';
+  const authButtonLabel = isAuthLoading
+    ? 'Checking...'
+    : isAuthActionPending
+      ? 'Please wait...'
+      : user
+        ? 'Sign Out'
+        : 'Sign In';
 
-  if (loading) {
-    return <p role="status">Loading courses...</p>;
-  }
+  const handleAuthAction = async () => {
+    setAuthError(null);
+    setIsAuthActionPending(true);
 
-  if (error) {
-    return <p role="alert">Unable to load courses: {error.message}</p>;
-  }
-
-  if (!isCourseResponse(courseResponse)) {
-    return <p role="alert">Unable to load courses: invalid response data.</p>;
-  }
+    try {
+      if (user) {
+        await signOutUser();
+      } else {
+        await signInWithGoogle();
+      }
+    } catch (actionError) {
+      setAuthError(
+        actionError instanceof Error
+          ? actionError.message
+          : 'Unable to update your sign-in status.',
+      );
+    } finally {
+      setIsAuthActionPending(false);
+    }
+  };
 
   return (
-    <TermPage
-      schedules={courseResponse.schedules}
-      coursePathPrefix={coursePathPrefix}
-    />
+    <div className="min-h-screen">
+      <header className="flex items-center justify-between gap-4 border-b border-gray-300 bg-gray-100 px-4 py-3">
+        <p aria-live="polite" className="font-medium">{authStatusLabel}</p>
+        <button
+          className="rounded border border-gray-500 bg-white px-4 py-2 font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={isAuthLoading || authStateError !== null || isAuthActionPending}
+          onClick={handleAuthAction}
+          type="button"
+        >
+          {authButtonLabel}
+        </button>
+      </header>
+      {authStateError && (
+        <p role="alert">
+          Unable to check sign-in status: {authStateError.message}
+        </p>
+      )}
+      {authError && <p role="alert">Unable to sign in or out: {authError}</p>}
+      {loading ? (
+        <p role="status">Loading courses...</p>
+      ) : error ? (
+        <p role="alert">Unable to load courses: {error.message}</p>
+      ) : !isCourseResponse(courseResponse) ? (
+        <p role="alert">Unable to load courses: invalid response data.</p>
+      ) : (
+        <TermPage
+          schedules={courseResponse.schedules}
+          coursePathPrefix={coursePathPrefix}
+          isAuthenticated={user !== null}
+        />
+      )}
+    </div>
   );
 };
 

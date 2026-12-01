@@ -34,7 +34,7 @@ describe('TermPage', () => {
   };
 
   it('starts on Fall and filters courses when the selected term changes', () => {
-    render(<TermPage schedules={schedules} />);
+    render(<TermPage isAuthenticated schedules={schedules} />);
 
     expect(
       screen.getByRole('button', { name: 'Fall' }).getAttribute('aria-pressed'),
@@ -84,7 +84,7 @@ describe('TermPage', () => {
   });
 
   it('opens a course plan dialog with empty and selected course states', () => {
-    render(<TermPage schedules={schedules} />);
+    render(<TermPage isAuthenticated schedules={schedules} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Course Plan' }));
 
@@ -114,7 +114,7 @@ describe('TermPage', () => {
   });
 
   it('opens a populated course edit form and returns to the list on cancel', () => {
-    render(<TermPage schedules={schedules} />);
+    render(<TermPage isAuthenticated schedules={schedules} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Fall 2026 CS101' }));
 
@@ -143,7 +143,7 @@ describe('TermPage', () => {
 
   it('saves an edit to the existing Firebase course path', async () => {
     vi.mocked(saveCourse).mockResolvedValue();
-    render(<TermPage schedules={schedules} />);
+    render(<TermPage isAuthenticated schedules={schedules} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Fall 2026 CS101' }));
     fireEvent.change(screen.getByLabelText('Meeting times'), {
@@ -159,6 +159,32 @@ describe('TermPage', () => {
         meets: '',
       });
     });
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('hides the edit action and does not render the edit form when signed out', () => {
+    render(<TermPage isAuthenticated={false} schedules={schedules} />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Edit Fall 2026 CS101' }),
+    ).toBeNull();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('closes the edit form if the user signs out', () => {
+    const { rerender } = render(
+      <TermPage isAuthenticated schedules={schedules} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Fall 2026 CS101' }));
+    expect(screen.getByRole('form')).toBeTruthy();
+
+    rerender(<TermPage isAuthenticated={false} schedules={schedules} />);
+
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(screen.getByText('Fall course')).toBeTruthy();
+
+    rerender(<TermPage isAuthenticated schedules={schedules} />);
     expect(screen.queryByRole('form')).toBeNull();
   });
 });

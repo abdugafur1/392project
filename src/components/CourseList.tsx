@@ -8,6 +8,7 @@ interface CourseListProps {
   selectedTerm: Term;
   selectedCourseIds: ReadonlySet<string>;
   disabledCourseIds: ReadonlySet<string>;
+  isAuthenticated: boolean;
   onCourseToggle: (courseId: string) => void;
   onCourseEdit: (course: Course, databasePath: string) => void;
 }
@@ -29,6 +30,7 @@ export const CourseList = ({
   selectedTerm,
   selectedCourseIds,
   disabledCourseIds,
+  isAuthenticated,
   onCourseToggle,
   onCourseEdit,
 }: CourseListProps) => (
@@ -80,14 +82,16 @@ export const CourseList = ({
                   {course.meets}
                 </span>
               </button>
-              <button
-                aria-label={`Edit ${course.term} CS${course.number}`}
-                className="self-start rounded border border-gray-400 px-3 py-1 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                onClick={() => onCourseEdit(course, databasePath)}
-                type="button"
-              >
-                Edit
-              </button>
+              {isAuthenticated && (
+                <button
+                  aria-label={`Edit ${course.term} CS${course.number}`}
+                  className="self-start rounded border border-gray-400 px-3 py-1 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  onClick={() => onCourseEdit(course, databasePath)}
+                  type="button"
+                >
+                  Edit
+                </button>
+              )}
             </li>
           );
         })}

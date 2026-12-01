@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Course, Schedule } from '../types/Course';
 import { hasConflictWithAnySelectedCourse } from '../utilities/courseConflict';
 import { CourseEditForm } from './CourseEditForm';
@@ -8,6 +8,7 @@ import { TermSelector, type Term } from './TermSelector';
 interface TermPageProps {
   schedules: Record<string, Schedule>;
   coursePathPrefix?: 'schedules' | 'courses';
+  isAuthenticated: boolean;
 }
 
 const getCourseId = (course: Course) => JSON.stringify([course.term, course.number]);
@@ -15,6 +16,7 @@ const getCourseId = (course: Course) => JSON.stringify([course.term, course.numb
 export const TermPage = ({
   schedules,
   coursePathPrefix = 'schedules',
+  isAuthenticated,
 }: TermPageProps) => {
   const [selectedTerm, setSelectedTerm] = useState<Term>('Fall');
   const [selectedCourseIds, setSelectedCourseIds] = useState<Set<string>>(
@@ -25,6 +27,12 @@ export const TermPage = ({
     course: Course;
     databasePath: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setEditingCourse(null);
+    }
+  }, [isAuthenticated]);
 
   const allCourses = useMemo(
     () =>
@@ -86,7 +94,7 @@ export const TermPage = ({
 
   return (
     <main className="space-y-6 p-4">
-      {editingCourse ? (
+      {editingCourse && isAuthenticated ? (
         <CourseEditForm
           course={editingCourse.course}
           databasePath={editingCourse.databasePath}
@@ -118,6 +126,7 @@ export const TermPage = ({
               selectedTerm={selectedTerm}
               selectedCourseIds={selectedCourseIds}
               disabledCourseIds={disabledCourseIds}
+              isAuthenticated={isAuthenticated}
               onCourseToggle={toggleCourse}
               onCourseEdit={(course, databasePath) =>
                 setEditingCourse({ course, databasePath })
