@@ -36,8 +36,10 @@ describe('App authentication banner', () => {
     vi.mocked(useFirebaseQuery).mockReturnValue([courseData, false, null]);
     vi.mocked(useCurrentUser).mockReturnValue({
       user: null,
+      isAdmin: false,
       isLoading: false,
       error: null,
+      isAdminError: null,
     });
   });
 
@@ -55,8 +57,10 @@ describe('App authentication banner', () => {
   it('waits for Firebase to resolve the current user before showing an auth action', () => {
     vi.mocked(useCurrentUser).mockReturnValue({
       user: null,
+      isAdmin: false,
       isLoading: true,
       error: null,
+      isAdminError: null,
     });
     render(<App />);
 
@@ -67,23 +71,44 @@ describe('App authentication banner', () => {
     expect(screen.queryByRole('button', { name: 'Sign In' })).toBeNull();
   });
 
-  it('shows Sign Out and allows editing while signed in', () => {
+  it('allows a signed-in non-admin to sign out without editing courses', () => {
     vi.mocked(useCurrentUser).mockReturnValue({
       user: {
         uid: 'user-id',
         email: 'user@example.com',
       } as User,
+      isAdmin: false,
       isLoading: false,
       error: null,
+      isAdminError: null,
     });
     render(<App />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
+
+    expect(signOutUser).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByRole('button', { name: 'Edit Fall 2026 CS101' }),
+    ).toBeNull();
+  });
+
+  it('shows editing for a signed-in administrator', () => {
+    vi.mocked(useCurrentUser).mockReturnValue({
+      user: {
+        uid: 'user-id',
+        email: 'user@example.com',
+      } as User,
+      isAdmin: true,
+      isLoading: false,
+      error: null,
+      isAdminError: null,
+    });
+    render(<App />);
+
     fireEvent.click(
       screen.getByRole('button', { name: 'Edit Fall 2026 CS101' }),
     );
 
-    expect(signOutUser).toHaveBeenCalledOnce();
     expect(
       screen.getByRole('heading', { name: 'Edit Fall 2026 CS101' }),
     ).toBeTruthy();

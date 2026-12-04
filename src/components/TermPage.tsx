@@ -8,7 +8,7 @@ import { TermSelector, type Term } from './TermSelector';
 interface TermPageProps {
   schedules: Record<string, Schedule>;
   coursePathPrefix?: 'schedules' | 'courses';
-  isAuthenticated: boolean;
+  isAdmin: boolean;
 }
 
 const getCourseId = (course: Course) => JSON.stringify([course.term, course.number]);
@@ -16,7 +16,7 @@ const getCourseId = (course: Course) => JSON.stringify([course.term, course.numb
 export const TermPage = ({
   schedules,
   coursePathPrefix = 'schedules',
-  isAuthenticated,
+  isAdmin,
 }: TermPageProps) => {
   const [selectedTerm, setSelectedTerm] = useState<Term>('Fall');
   const [selectedCourseIds, setSelectedCourseIds] = useState<Set<string>>(
@@ -29,10 +29,10 @@ export const TermPage = ({
   } | null>(null);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAdmin) {
       setEditingCourse(null);
     }
-  }, [isAuthenticated]);
+  }, [isAdmin]);
 
   const allCourses = useMemo(
     () =>
@@ -94,7 +94,7 @@ export const TermPage = ({
 
   return (
     <main className="space-y-6 p-4">
-      {editingCourse && isAuthenticated ? (
+      {editingCourse && isAdmin ? (
         <CourseEditForm
           course={editingCourse.course}
           databasePath={editingCourse.databasePath}
@@ -126,7 +126,7 @@ export const TermPage = ({
               selectedTerm={selectedTerm}
               selectedCourseIds={selectedCourseIds}
               disabledCourseIds={disabledCourseIds}
-              isAuthenticated={isAuthenticated}
+              isAdmin={isAdmin}
               onCourseToggle={toggleCourse}
               onCourseEdit={(course, databasePath) =>
                 setEditingCourse({ course, databasePath })

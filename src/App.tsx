@@ -60,8 +60,10 @@ const App = () => {
   const [data, loading, error] = useFirebaseQuery('/');
   const {
     user,
+    isAdmin,
     isLoading: isAuthLoading,
     error: authStateError,
+    isAdminError,
   } = useCurrentUser();
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAuthActionPending, setIsAuthActionPending] = useState(false);
@@ -120,6 +122,11 @@ const App = () => {
           Unable to check sign-in status: {authStateError.message}
         </p>
       )}
+      {isAdminError && (
+        <p role="alert">
+          Unable to check administrator access: {isAdminError.message}
+        </p>
+      )}
       {authError && <p role="alert">Unable to sign in or out: {authError}</p>}
       {loading ? (
         <p role="status">Loading courses...</p>
@@ -131,7 +138,7 @@ const App = () => {
         <TermPage
           schedules={courseResponse.schedules}
           coursePathPrefix={coursePathPrefix}
-          isAuthenticated={user !== null}
+          isAdmin={isAdmin}
         />
       )}
     </div>

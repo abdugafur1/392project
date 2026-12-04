@@ -42,31 +42,72 @@ export const signOutUser = async (): Promise<void> => {
 
 export const useCurrentUser = (): {
   user: User | null;
+  isAdmin: boolean;
   isLoading: boolean;
   error: Error | null;
+  isAdminError: Error | null;
 } => {
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [isAdminError, setIsAdminError] = useState<Error | null>(null);
 
-  useEffect(
-    () =>
-      onAuthStateChanged(
-        auth,
-        (currentUser) => {
-          setUser(currentUser);
-          setIsLoading(false);
-          setError(null);
-        },
-        (authError) => {
-          setError(authError);
-          setIsLoading(false);
-        },
-      ),
-    [],
-  );
+  useEffect(() => {
+    let authStateVersion = 0;
+    let unsubscribeAdmin: (() => void) | undefined;
 
-  return { user, isLoading, error };
+    const unsubscribeAuth = onAuthStateChanged(
+      auth,
+      (currentUser) => {
+        const currentVersion = ++authStateVersion;
+        unsubscribeAdmin?.();
+        unsubscribeAdmin = undefined;
+
+        setUser(currentUser);
+        setIsAdmin(false);
+        setIsLoading(false);
+        setError(null);
+        setIsAdminError(null);
+
+        if (currentUser) {
+          unsubscribeAdmin = onValue(
+            ref(database, `/users/${currentUser.uid}/isAdmin`),
+            (snapshot) => {
+              if (authStateVersion === currentVersion) {
+                setIsAdmin(snapshot.val() === true);
+                setIsAdminError(null);
+              }
+            },
+            (queryError) => {
+              if (authStateVersion === currentVersion) {
+                setIsAdmin(false);
+                setIsAdminError(queryError);
+              }
+            },
+          );
+        }
+      },
+      (authError) => {
+        authStateVersion += 1;
+        unsubscribeAdmin?.();
+        unsubscribeAdmin = undefined;
+        setUser(null);
+        setIsAdmin(false);
+        setIsLoading(false);
+        setError(authError);
+        setIsAdminError(null);
+      },
+    );
+
+    return () => {
+      authStateVersion += 1;
+      unsubscribeAdmin?.();
+      unsubscribeAuth();
+    };
+  }, []);
+
+  return { user, isAdmin, isLoading, error, isAdminError };
 };
 
 export const useFirebaseQuery = (path = '/'): FirebaseQueryResult => {
